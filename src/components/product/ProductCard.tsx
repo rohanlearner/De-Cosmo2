@@ -34,6 +34,7 @@ export default function ProductCard({ product }: { product: Product }) {
       router.push("/auth/login");
       return;
     }
+    // Optimistic local update
     addItem({
       id: `${session.user.id}-${product.id}`,
       productId: product.id,
@@ -49,6 +50,16 @@ export default function ProductCard({ product }: { product: Product }) {
       },
     });
     toggleCart();
+    // Persist to database
+    try {
+      await fetch("/api/cart", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ productId: product.id, quantity: 1 }),
+      });
+    } catch {
+      toast.error("Failed to save cart item");
+    }
   };
 
   const discount = product.salePrice

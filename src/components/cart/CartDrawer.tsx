@@ -5,9 +5,36 @@ import { X, ShoppingBag, Minus, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { formatPrice } from "@/lib/utils";
+import toast from "react-hot-toast";
 
 export default function CartDrawer() {
   const { items, isOpen, toggleCart, removeItem, updateQuantity, total } = useCartStore();
+
+  const handleRemove = async (productId: string) => {
+    removeItem(productId);
+    try {
+      await fetch(`/api/cart?productId=${productId}`, { method: "DELETE" });
+    } catch {
+      toast.error("Failed to remove item");
+    }
+  };
+
+  const handleUpdateQuantity = async (productId: string, quantity: number) => {
+    updateQuantity(productId, quantity);
+    try {
+      if (quantity <= 0) {
+        await fetch(`/api/cart?productId=${productId}`, { method: "DELETE" });
+      } else {
+        await fetch("/api/cart", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ productId, quantity }),
+        });
+      }
+    } catch {
+      toast.error("Failed to update cart");
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -69,21 +96,21 @@ export default function CartDrawer() {
                     </p>
                     <div className="flex items-center gap-2 mt-2">
                       <button
-                        onClick={() => updateQuantity(item.productId, item.quantity - 1)}
+                        onClick={() => handleUpdateQuantity(item.productId, item.quantity - 1)}
                         className="w-6 h-6 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:border-rose-400 transition-colors"
                       >
                         <Minus size={12} />
                       </button>
                       <span className="text-sm font-medium w-6 text-center">{item.quantity}</span>
                       <button
-                        onClick={() => updateQuantity(item.productId, item.quantity + 1)}
+                        onClick={() => handleUpdateQuantity(item.productId, item.quantity + 1)}
                         className="w-6 h-6 rounded-full bg-white border border-gray-200 flex items-center justify-center hover:border-rose-400 transition-colors"
                         disabled={item.quantity >= item.product.stock}
                       >
                         <Plus size={12} />
                       </button>
                       <button
-                        onClick={() => removeItem(item.productId)}
+                        onClick={() => handleRemove(item.productId)}
                         className="ml-auto text-gray-400 hover:text-red-500 transition-colors"
                       >
                         <Trash2 size={16} />
